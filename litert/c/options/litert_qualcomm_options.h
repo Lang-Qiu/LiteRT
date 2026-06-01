@@ -334,6 +334,13 @@ LiteRtStatus LrtQualcommOptionsSetSaverOutputDir(LrtQualcommOptions options,
 
 LiteRtStatus LrtQualcommOptionsGetSaverOutputDir(LrtQualcommOptions options,
                                                  const char** saver_output_dir);
+
+LiteRtStatus LrtQualcommOptionsSetSchematicDir(LrtQualcommOptions options,
+                                               const char* schematic_dir);
+
+LiteRtStatus LrtQualcommOptionsGetSchematicDir(LrtQualcommOptions options,
+                                               const char** schematic_dir);
+
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

@@ -208,6 +208,12 @@ GraphIOTensorMemType Options::GetGraphIOTensorMemType() const {
   return graph_io_tensor_mem_type_;
 }
 
+absl::string_view Options::GetSchematicDir() const { return schematic_dir_; }
+
+void Options::SetSchematicDir(absl::string_view schematic_dir) {
+  schematic_dir_ = schematic_dir;
+}
+
 std::string Options::Dump() const {
   static constexpr absl::string_view kQnnOptionsDumpFormat =
       "\
@@ -231,7 +237,8 @@ HvxThread: %d\n\
 OptimizationLevel: %d\n\
 GraphPriority: %d\n\
 SaverOutputDir: %s\n\
-GraphIOTensorMemType: %d\n";  // NOLINT
+GraphIOTensorMemType: %d\n\
+SchematicDir: %s\n";  // NOLINT
 
   std::string dump_tensor_ids = absl::StrJoin(dump_tensor_ids_, ",");
 
@@ -241,7 +248,7 @@ GraphIOTensorMemType: %d\n";  // NOLINT
       use_conv_hmx_, use_fold_relu_, htp_p_point_, htp_performance_mode_,
       dsp_performance_mode_, dump_tensor_ids, ir_json_dir_, dlc_dir_,
       vtcm_size_, num_hvx_threads_, optimization_level_, graph_priority_,
-      saver_output_dir_, graph_io_tensor_mem_type_);
+      saver_output_dir_, graph_io_tensor_mem_type_, schematic_dir_);
 }
 
 QnnLog_Callback_t GetDefaultStdOutLogger() { return DefaultStdOutLogger; }

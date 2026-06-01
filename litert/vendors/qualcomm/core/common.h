@@ -150,6 +150,9 @@ class Options {
   void SetGraphIOTensorMemType(GraphIOTensorMemType mem_type);
   GraphIOTensorMemType GetGraphIOTensorMemType() const;
 
+  absl::string_view GetSchematicDir() const;
+  void SetSchematicDir(absl::string_view schematic_dir);
+
  private:
   LogLevel log_level_ = LogLevel::kInfo;
   BackendType backend_type_ = BackendType::kHtpBackend;
@@ -173,6 +176,7 @@ class Options {
   std::string saver_output_dir_;
   GraphIOTensorMemType graph_io_tensor_mem_type_ =
       GraphIOTensorMemType::kMemHandle;
+  std::string schematic_dir_;
 };
 
 // Gets a default logger implementation to stdout.

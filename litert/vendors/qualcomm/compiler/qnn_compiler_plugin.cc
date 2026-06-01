@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "QnnCommon.h"  // from @qairt
 #include "absl/container/flat_hash_map.h"  // from @com_google_absl
 #include "absl/strings/str_format.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
@@ -59,7 +60,6 @@
 #include "litert/vendors/qualcomm/core/wrappers/op_wrapper.h"
 #include "litert/vendors/qualcomm/core/wrappers/tensor_wrapper.h"
 #include "litert/vendors/qualcomm/qnn_manager.h"
-#include "QnnCommon.h"  // from @qairt
 
 using ::litert::qnn::QnnManager;
 using LiteRtBufferId = uint32_t;
@@ -86,6 +86,54 @@ bool IsWeightSharingSupported(::qnn::DspArch dsp_arch) {
   return false;
 #endif
 }
+
+class CwdGuard {
+ public:
+  explicit CwdGuard(absl::string_view new_dir) {
+    if (new_dir.empty()) return;
+    std::error_code ec;
+    original_cwd_ = std::filesystem::current_path(ec);
+    if (ec) {
+      LITERT_LOG(LITERT_WARNING, "Failed to get current CWD: %s",
+                 ec.message().c_str());
+      return;
+    }
+    std::string new_dir_str(new_dir);
+    std::filesystem::path dest_dir(new_dir_str);
+    std::filesystem::create_directories(dest_dir, ec);
+    if (ec) {
+      LITERT_LOG(LITERT_WARNING, "Failed to create directory %s: %s",
+                 new_dir_str.c_str(), ec.message().c_str());
+      return;
+    }
+    std::filesystem::current_path(dest_dir, ec);
+    if (ec) {
+      LITERT_LOG(LITERT_WARNING, "Failed to change CWD to %s: %s",
+                 new_dir_str.c_str(), ec.message().c_str());
+      return;
+    }
+    changed_ = true;
+    LITERT_LOG(LITERT_INFO, "Changed CWD to %s", new_dir_str.c_str());
+  }
+
+  ~CwdGuard() {
+    if (!changed_) return;
+    std::error_code ec;
+    std::filesystem::current_path(original_cwd_, ec);
+    if (ec) {
+      LITERT_LOG(LITERT_ERROR, "Failed to restore CWD to %s: %s",
+                 original_cwd_.c_str(), ec.message().c_str());
+    } else {
+      LITERT_LOG(LITERT_INFO, "Restored CWD to %s", original_cwd_.c_str());
+    }
+  }
+
+  bool Changed() const { return changed_; }
+
+ private:
+  std::filesystem::path original_cwd_;
+  bool changed_ = false;
+};
 
 }  // namespace
 
@@ -445,6 +493,11 @@ LiteRtStatus LiteRtCompilerPluginCompile(
   result->byte_code_index.resize(num_partitions);
   QnnManager* qnn_manager = compiler_plugin->QNN();
   auto options = compiler_plugin->Options();
+  if (!options.GetSchematicDir().empty()) {
+    LITERT_LOG(LITERT_INFO,
+               "Schematic directory is set. Enabling optrace profiling.");
+    options.SetProfiling(::qnn::Profiling::kOptrace);
+  }
   if (!options.GetSaverOutputDir().empty()) {
     LITERT_LOG(
         LITERT_WARNING,
@@ -582,12 +635,30 @@ LiteRtStatus LiteRtCompilerPluginCompile(
     std::vector<::qnn::TensorWrapper> inputs;
     std::vector<::qnn::TensorWrapper> outputs;
 
-    LITERT_RETURN_IF_ERROR(litert::qnn::ComposeGraph(
-        compiler_plugin->ctx(), *qnn_manager,
-        context_handles[context_handle_idx].Get(),
-        context_handles[context_handle_idx].get_profile_handle(),
-        partition.Get(), entry_point_name, options, &inputs, &outputs));
+    {
+      CwdGuard cwd_guard(options.GetSchematicDir());
+      LITERT_RETURN_IF_ERROR(litert::qnn::ComposeGraph(
+          compiler_plugin->ctx(), *qnn_manager,
+          context_handles[context_handle_idx].Get(),
+          context_handles[context_handle_idx].get_profile_handle(),
+          partition.Get(), entry_point_name, options, &inputs, &outputs));
+    }
     LITERT_LOG(LITERT_INFO, "%s", "Graph composed");
+
+    if (!options.GetSchematicDir().empty()) {
+      std::string schematic_filename =
+          absl::StrFormat("%s_schematic.bin", entry_point_name);
+      std::filesystem::path schematic_path(std::string(options.GetSchematicDir()));
+      schematic_path /= schematic_filename;
+      if (std::filesystem::exists(schematic_path)) {
+        LITERT_LOG(LITERT_INFO, "Schematic file generated at %s",
+                   schematic_path.c_str());
+      } else {
+        LITERT_LOG(LITERT_WARNING,
+                   "Schematic file %s not found in schematic dir",
+                   schematic_filename.c_str());
+      }
+    }
 
     if (options.GetEnableJustInTime()) {
       auto jit_graph = std::make_unique<litert::qnn::QnnJitGraph>();

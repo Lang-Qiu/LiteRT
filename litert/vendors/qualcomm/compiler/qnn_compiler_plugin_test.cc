@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>  // NOLINT
 #include <string>
 
 #include <gtest/gtest.h>
@@ -545,5 +546,41 @@ TEST(TestQnnPlugin, CompileMultiSubgraphJustInTime) {
 
   LiteRtDestroyCompiledResult(compiled);
 }
+TEST(TestQnnPlugin, CompileWithSchematicDir) {
+  auto opts = Options::Create();
+  ASSERT_TRUE(opts);
+
+  auto qnn_opts = opts->GetQualcommOptions();
+  ASSERT_TRUE(qnn_opts);
+
+  // Create a temporary directory
+  std::filesystem::path temp_dir =
+      std::filesystem::temp_directory_path() / "litert_qnn_test_schematic";
+  std::filesystem::create_directories(temp_dir);
+
+  qnn_opts->SetSchematicDir(temp_dir.string());
+
+  LITERT_ASSERT_OK_AND_ASSIGN(auto env, Environment::Create({}));
+  LITERT_ASSERT_OK_AND_ASSIGN(
+      auto litert_opts,
+      internal::LiteRtOptionsPtrBuilder::Build(*opts, env.GetHolder()));
+  auto plugin =
+      CreatePlugin(LrtGetCompilerContext(), /*env=*/nullptr, litert_opts.get());
+  auto model = testing::LoadTestFileModel("one_mul.tflite");
+
+  LiteRtCompiledResult compiled;
+  LITERT_ASSERT_OK(LiteRtCompilerPluginCompile(plugin.get(), "SM8650",
+                                               model.Get(), &compiled));
+
+  // Verify schematic file exists in temp_dir
+  std::filesystem::path expected_schematic =
+      temp_dir / "qnn_partition_0_schematic.bin";
+  EXPECT_TRUE(std::filesystem::exists(expected_schematic));
+
+  // Clean up
+  std::filesystem::remove_all(temp_dir);
+  LiteRtDestroyCompiledResult(compiled);
+}
+
 }  // namespace
 }  // namespace litert
