@@ -188,6 +188,11 @@ class SimpleBuffer {
                              std::optional<size_t> num_elements = {}) {
     if constexpr (std::is_same_v<T, tflite::half>) {
       return CallHalf<RandomTensorFunctor>(b, rng, start, num_elements, *this);
+    } else if constexpr (sizeof(T) == 1 && !std::is_same_v<T, int8_t> &&
+                         !std::is_same_v<T, uint8_t> &&
+                         !std::is_same_v<T, bool>) {
+      return b.Call<int8_t, RandomTensorFunctor>(rng, start, num_elements,
+                                                 *this);
     } else {
       return b.Call<T, RandomTensorFunctor>(rng, start, num_elements, *this);
     }
