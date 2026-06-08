@@ -14,6 +14,7 @@
 
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("//litert/build_common:litert_build_defs.bzl", "commandline_flag_copts")
 load(
     "//litert/build_common:special_rule.bzl",
@@ -72,6 +73,7 @@ cc_library(
 #     hdrs = ["gemma3_graph.h"],
 #     deps = [
 #         "@com_google_absl//absl/container:flat_hash_map",
+#         "@com_google_absl//absl/log:absl_check",
 #         "@com_google_absl//absl/strings",
 #         "//tensor",
 #         "//tensor:arithmetic",
@@ -129,6 +131,27 @@ cc_library(
 )
 
 cc_library(
+    name = "tflite_loader",
+    srcs = ["tflite_loader.cc"],
+    hdrs = ["tflite_loader.h"],
+    deps = [
+        "//tensor",
+        "//tensor:buffer",
+        "//tensor:datatypes",
+        "//tensor/utils:macros",
+        "//tflite:model_builder",
+        "//tflite/core:model_builder",
+        "//tflite/schema:schema_fbs",
+        "@com_google_absl//absl/container:flat_hash_map",
+        "@com_google_absl//absl/log:absl_log",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/strings:string_view",
+    ],
+)
+
+cc_library(
     name = "gemma3",
     hdrs = ["gemma3.h"],
     deps = [
@@ -157,6 +180,7 @@ cc_library(
 #     deps = [
 #         ":gemma3_graph",
 #         ":safetensor_loader",
+#         ":tflite_loader",
 #         "@com_google_absl//absl/log:absl_log",
 #         "@com_google_absl//absl/status",
 #         "@com_google_absl//absl/status:statusor",
@@ -307,3 +331,62 @@ cc_binary(
 #     ],
 # )
 # copybara:uncomment_end
+
+cc_binary(
+    name = "tflite_fb_main",
+    srcs = ["tflite_fb_main.cc"],
+    copts = select({
+        "//litert:android": [],
+        "//conditions:default": ["-DGOOGLE_COMMANDLINEFLAGS_FULL_API=1"],
+    }) + commandline_flag_copts(),
+    data = litert_gpu_accelerator_prebuilts(),
+    linkopts = litert_android_linkopts(),
+    deps = [
+        ":config",
+        ":gemma3",
+        ":graph_helpers",
+        ":tflite_loader",
+        ":tokenizer",
+        ":util",
+        "//base",
+        "//litert/cc:litert_api_with_dynamic_runtime",
+        "//litert/cc:litert_common",
+        "//litert/cc:litert_environment",
+        "//litert/cc:litert_options",
+        "//litert/cc/options:litert_gpu_options",
+        "//tensor",
+        "//tensor:arithmetic",
+        "//tensor:arithmetic_graph",
+        "//tensor:buffer",
+        "//tensor:datatypes",
+        "//tensor/backends/tflite:arithmetic_tflite",
+        "//tensor/backends/tflite:tflite_flatbuffer_conversion",
+        "//tensor/runners/litert:litert_dynamic_runner",
+        "//tensor/utils:macros",
+        "//third_party/gloop/base:init_google",
+        "@com_google_absl//absl/cleanup",
+        "@com_google_absl//absl/container:flat_hash_map",
+        "@com_google_absl//absl/flags:flag",
+        "@com_google_absl//absl/flags:parse",
+        "@com_google_absl//absl/log:absl_log",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/time",
+        "@com_google_absl//absl/types:span",
+    ] + litert_gpu_accelerator_deps(),
+)
+
+cc_test(
+    name = "tflite_loader_test",
+    srcs = ["tflite_loader_test.cc"],
+    data = [
+        "//litert/test:testdata",
+    ],
+    deps = [
+        ":tflite_loader",
+        "//tensor",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
