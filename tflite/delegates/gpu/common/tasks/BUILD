@@ -145,7 +145,6 @@ cc_library(
     hdrs = ["conv_generic.h"],
     deps = [
         "//tflite/delegates/gpu/common:data_type",
-        "//tflite/delegates/gpu/common:gpu_info",
         "//tflite/delegates/gpu/common:operations",
         "//tflite/delegates/gpu/common:shape",
         "//tflite/delegates/gpu/common:status",
@@ -627,7 +626,6 @@ cc_library(
         "//tflite/delegates/gpu/common:operations",
         "//tflite/delegates/gpu/common:status",
         "//tflite/delegates/gpu/common/task:testing_util",
-        "@com_google_googletest//:gtest",
     ],
 )
 
@@ -695,7 +693,6 @@ cc_library(
         "//tflite/delegates/gpu/common:status",
         "//tflite/delegates/gpu/common:types",
         "//tflite/delegates/gpu/common/task:gpu_operation",
-        "//tflite/delegates/gpu/common/task:work_group_picking",
     ],
 )
 
@@ -706,7 +703,6 @@ cc_library(
     hdrs = ["one_hot_test_util.h"],
     deps = [
         ":one_hot",
-        "//tflite/delegates/gpu/common:operations",
         "//tflite/delegates/gpu/common:status",
         "//tflite/delegates/gpu/common/task:testing_util",
     ],
@@ -970,10 +966,7 @@ cc_library(
     hdrs = ["select_v2.h"],
     deps = [
         "//tflite/delegates/gpu/common:operations",
-        "//tflite/delegates/gpu/common:status",
-        "//tflite/delegates/gpu/common:types",
         "//tflite/delegates/gpu/common/task:gpu_operation",
-        "//tflite/delegates/gpu/common/task:work_group_picking",
     ],
 )
 
