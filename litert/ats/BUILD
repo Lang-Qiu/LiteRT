@@ -51,6 +51,11 @@ litert_define_ats(
         ".*tfl\\.reduce_prod.*",  # XNNPACK does not support ReduceProd
         ".*Pooling.*",  # XNNPACK rejects pooling when stride > filter size
         ".*Conv2d.*f16.*",  # XNNPACK delegate at ToT does not yet support f16 Conv2d
+        ".*BatchMatmul.*f16.*",  # XNNPACK delegate at ToT does not yet support f16 BatchMatmul
+        ".*FullyConnected.*(f16|i8|u8|SHUFFLED).*",  # XNNPACK delegate at ToT does not yet support these FullyConnected presets
+        ".*FullyConnected.*,2d_f32.*,1d_f32.*",
+        ".*FullyConnected.*,2d_f32[^c].*",
+        ".*FullyConnected.*_cst.*,1d_f32[^c].*",
         # Explicit ExtraModel exclusions (unsupported by XNNPACK):
         ".*simple_add_dynamic_shape.*",
         "hf_all_minilm_l6_v2",
@@ -268,6 +273,11 @@ litert_test(
         "--dont_register=.*tfl\\.reduce_prod.*",  # XNNPACK does not support ReduceProd
         "--dont_register=.*Pooling.*",  # XNNPACK rejects pooling when stride > filter size
         "--dont_register=.*Conv2d.*f16.*",  # XNNPACK delegate at ToT does not yet support f16 Conv2d
+        "--dont_register=.*BatchMatmul.*f16.*",  # XNNPACK delegate at ToT does not yet support f16 BatchMatmul
+        "--dont_register=.*FullyConnected.*(f16|i8|u8|SHUFFLED).*",  # XNNPACK delegate at ToT does not yet support these FullyConnected presets
+        "--dont_register=.*FullyConnected.*,2d_f32.*,1d_f32.*",
+        "--dont_register=.*FullyConnected.*,2d_f32[^c].*",
+        "--dont_register=.*FullyConnected.*_cst.*,1d_f32[^c].*",
         # Explicit ExtraModel exclusions (unsupported by XNNPACK):
         "--dont_register=.*simple_add_dynamic_shape.*",
         "--dont_register=.*hf_all_minilm_l6_v2.*",
@@ -300,6 +310,7 @@ litert_test(
         "//litert/test/generators",
         "//litert/test/generators:common",
         "//litert/test/generators:one_hot",
+        "//tensor:arithmetic_graph",
         "//tflite/schema:schema_fbs",
         "//tflite/types:half",
         "@com_google_absl//absl/flags:flag",
@@ -423,7 +434,6 @@ cc_library(
         "//litert/cc:litert_expected",
         "//litert/cc:litert_macros",
         "//litert/cc/internal:litert_c_types_printing",
-        "//litert/cc/internal:litert_numerics",
         "//litert/core/model",
         "//litert/test:matchers_oss",
         "//litert/test:rng_fixture_oss",
@@ -432,6 +442,7 @@ cc_library(
         "//tflite/types:half",
         "@com_google_absl//absl/strings:str_format",
         "@com_google_absl//absl/strings:string_view",
+        "@com_google_absl//absl/types:span",
         "@com_google_googletest//:gtest",
     ],
 )
