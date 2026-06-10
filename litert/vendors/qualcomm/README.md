@@ -20,6 +20,14 @@ Covers building the Qualcomm compiler plugin and dispatch library via both
 **Bazel** and **CMake** flows. See
 [BUILD_INSTRUCTIONS.md](./doc/BUILD_INSTRUCTIONS.md).
 
+## Backend Instructions 🔧
+
+### LPAI Backend
+
+LPAI (Low Power AI) is a low-power ML engine for always-on embedded use cases.
+Detailed instructions can be found in
+[LPAI_INSTRUCTIONS.md](./doc/LPAI_INSTRUCTIONS.md).
+
 ## IoT Instructions 🌐
 
 Covers flashing supported IoT devices (e.g. IQ-8275 / QCS8275) with both
