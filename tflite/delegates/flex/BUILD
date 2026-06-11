@@ -178,6 +178,7 @@ cc_library(
         "//tflite/core/c:common",
         "//tflite/delegates/utils:simple_delegate",
         "//tflite/kernels:kernel_util",
+        "@com_google_absl//absl/container:flat_hash_set",
         "@com_google_absl//absl/container:inlined_vector",
         "@com_google_absl//absl/log:check",
         "@com_google_absl//absl/status",
@@ -185,6 +186,7 @@ cc_library(
         "@flatbuffers",
         "@org_tensorflow//tensorflow/core:session_options",
         "@org_tensorflow//tensorflow/core/tfrt/fallback:op_kernel_runner",
+        "@org_tensorflow//third_party/gloop/util/gtl:flat_set",
     ] + if_mobile([
         "@org_tensorflow//tensorflow/core:portable_tensorflow_lib_lite",
     ]) + if_not_mobile([
