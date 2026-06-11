@@ -150,7 +150,7 @@ TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
     std::vector<TfLiteTensor*> row_tensors;
     // Compute resolved shape for this row. Save tensor* for all present
     // elements at list_j`i`.
-    for (const auto* array : input_arrs) {
+    for (const TensorArray* array : input_arrs) {
       const TfLiteTensor* at = array->At(i);
       if (!at) continue;
       if (!row_shape)
@@ -168,6 +168,7 @@ TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
                      variants::IsShapeFullyDefined(*merged_shape.get()));
       TensorUniquePtr row_output = BuildTfLiteTensor(
           t, BuildTfLiteArray(*merged_shape.get()), kTfLiteDynamic);
+      TF_LITE_ENSURE(context, row_output != nullptr);
       memset(row_output->data.data, 0, row_output->bytes);
       output_arr->Set(i, std::move(row_output));
       continue;
@@ -175,6 +176,7 @@ TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
     // Allocate tensor for the sum of this row.
     TensorUniquePtr row_output =
         BuildTfLiteTensor(t, BuildTfLiteArray(*row_shape), kTfLiteDynamic);
+    TF_LITE_ENSURE(context, row_output != nullptr);
     if (row_tensors.size() < 2) {
       // There is only one set item in all `input_j[i]`, so just use that.
       TfLiteTensorCopy(row_tensors[0], row_output.get());
@@ -196,16 +198,16 @@ TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
     // Compute sum of row.
     if (t == kTfLiteInt32) {
       VectorOfTensors<int> tensors(row_tensors);
-      optimized_ops::AddN<int>(row_runtime_shape, num_inputs, tensors.data(),
-                               GetTensorData<int>(row_output.get()),
-                               GetTensorData<int>(scratch_tensor),
-                               cpu_backend_context);
+      optimized_ops::AddN<int>(
+          row_runtime_shape, num_inputs_for_row, tensors.data(),
+          GetTensorData<int>(row_output.get()),
+          GetTensorData<int>(scratch_tensor), cpu_backend_context);
     } else if (t == kTfLiteFloat32) {
       VectorOfTensors<float> tensors(row_tensors);
-      optimized_ops::AddN<float>(row_runtime_shape, num_inputs, tensors.data(),
-                                 GetTensorData<float>(row_output.get()),
-                                 GetTensorData<float>(scratch_tensor),
-                                 cpu_backend_context);
+      optimized_ops::AddN<float>(
+          row_runtime_shape, num_inputs_for_row, tensors.data(),
+          GetTensorData<float>(row_output.get()),
+          GetTensorData<float>(scratch_tensor), cpu_backend_context);
     } else {
       TF_LITE_KERNEL_LOG(context, "Subtype is not supported for variant addn.");
       return kTfLiteError;
