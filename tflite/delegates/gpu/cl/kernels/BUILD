@@ -136,6 +136,7 @@ cc_library(
     srcs = ["converter.cc"],
     hdrs = ["converter.h"],
     deps = [
+        "//tflite/delegates/gpu:api",
         "//tflite/delegates/gpu:spi",
         "//tflite/delegates/gpu/cl:buffer",
         "//tflite/delegates/gpu/cl:cl_arguments",
